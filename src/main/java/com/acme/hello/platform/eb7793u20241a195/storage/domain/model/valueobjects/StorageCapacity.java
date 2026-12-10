@@ -1,9 +1,13 @@
 package com.acme.hello.platform.eb7793u20241a195.storage.domain.model.valueobjects;
 
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Objects;
 
+@NullMarked
 public record StorageCapacity(BigDecimal amount, CapacityUnit unit) {
 
     private static final int SCALE = 2;
@@ -11,21 +15,20 @@ public record StorageCapacity(BigDecimal amount, CapacityUnit unit) {
 
     public StorageCapacity {
         if (amount == null) {
-            throw new IllegalArgumentException("Storage capacity amount must not be null");
+            throw new IllegalArgumentException("Storage capacity amount cannot be null");
         }
         if (unit == null) {
-            throw new IllegalArgumentException("Storage capacity unit must not be null");
+            throw new IllegalArgumentException("Storage capacity unit cannot be null");
         }
         if (amount.signum() < 0) {
-            throw new IllegalArgumentException("Storage capacity amount must not be negative");
+            throw new IllegalArgumentException("Storage capacity amount cannot be negative");
         }
         if (amount.stripTrailingZeros().scale() > SCALE) {
-            throw new IllegalArgumentException("Storage capacity amount must have at most two decimal places");
+            throw new IllegalArgumentException("Storage capacity amount cannot have more than two decimal places");
         }
         if (amount.compareTo(MAX_AMOUNT) > 0) {
             throw new IllegalArgumentException("Storage capacity amount must fit in DECIMAL(15,2)");
         }
-
         amount = amount.setScale(SCALE, RoundingMode.UNNECESSARY);
     }
 
@@ -41,7 +44,7 @@ public record StorageCapacity(BigDecimal amount, CapacityUnit unit) {
         return amount.signum() > 0;
     }
 
-    public boolean hasSameUnitAs(StorageCapacity other) {
+    public boolean hasSameUnitAs(@Nullable StorageCapacity other) {
         return other != null && this.unit == other.unit;
     }
 
@@ -52,16 +55,16 @@ public record StorageCapacity(BigDecimal amount, CapacityUnit unit) {
 
     public StorageCapacity subtract(StorageCapacity other) {
         requireSameUnit(other);
-        var result = this.amount.subtract(other.amount);
-        if (result.signum() < 0) {
-            throw new IllegalArgumentException("Storage capacity subtraction must not produce a negative amount");
+        var remaining = this.amount.subtract(other.amount);
+        if (remaining.signum() < 0) {
+            throw new IllegalArgumentException("Storage capacity subtraction cannot produce a negative amount");
         }
-        return new StorageCapacity(result, this.unit);
+        return new StorageCapacity(remaining, this.unit);
     }
 
-    private void requireSameUnit(StorageCapacity other) {
+    private void requireSameUnit(@Nullable StorageCapacity other) {
         if (other == null) {
-            throw new IllegalArgumentException("Storage capacity must not be null");
+            throw new IllegalArgumentException("Storage capacity cannot be null");
         }
         if (this.unit != other.unit) {
             throw new IllegalArgumentException("Storage capacity units must match");
@@ -69,10 +72,10 @@ public record StorageCapacity(BigDecimal amount, CapacityUnit unit) {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) return true;
-        if (!(o instanceof StorageCapacity other)) return false;
-        return unit == other.unit && amount.compareTo(other.amount) == 0;
+        if (!(o instanceof StorageCapacity that)) return false;
+        return unit == that.unit && amount.compareTo(that.amount) == 0;
     }
 
     @Override
